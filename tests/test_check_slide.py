@@ -127,11 +127,13 @@ class ExplainSpecTest(unittest.TestCase):
         for needle in ("steps", "tone: dark", "==強調==", "badge:", "sources", "points"):
             self.assertIn(needle, block)
 
-    def test_sources_type_not_used_for_citations(self):
+    def test_final_slide_is_sources_with_links_and_notes_in_note(self):
+        """1206-01：最終スライドは sources 型（リンクの箇条だけ）。補足は note: に移す（lint の warn を残さない）。"""
         v = self.visual_line()
+        self.assertIn("最終スライド", v, v)
         self.assertIn("sources", v, v)
-        self.assertIn("points", v, v)
         self.assertIn("リンク", v, v)
+        self.assertIn("note:", v, v)
 
 
 if __name__ == "__main__":

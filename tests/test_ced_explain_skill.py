@@ -182,3 +182,24 @@ def test_readme_lists_ced_explain_first_and_links_references():
 def test_no_removed_command_in_readme_and_docs():
     for p in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]:
         assert "/ced-skills:explain" not in p.read_text(encoding="utf-8"), p.name
+
+
+# ---- 手順 4（スライド）：実入力の通し（1206-01）で出た 2 件の再発防止 --------------------
+def _step4():
+    text = SKILL.read_text(encoding="utf-8")
+    m = re.search(r"^### 4\..*?(?=^### 5\.)", text, re.M | re.S)
+    assert m, "手順 4 が無い"
+    return m.group(0)
+
+
+def test_step4_final_slide_is_sources_with_links_only():
+    """最終スライドを sources 型にしないと lint の warn が残る。補足は note: に移す（DECISIONS 2026-11-21）。"""
+    s = _step4()
+    assert "最終スライド" in s and "`sources` 型" in s and "note:" in s
+    assert "`sources` 型を使わず" not in s, "旧い「sources 型を使わない」が残っている（lint の warn と両立しない）"
+
+
+def test_step4_slide_name_comes_from_the_output_folder():
+    """スライドの名前は、出力フォルダ名から日付を除いたもの。入力ファイル名から作らない。"""
+    s = _step4()
+    assert "出力フォルダ名" in s and "入力のファイル名から作らない" in s

@@ -17,6 +17,7 @@ ced-skills（Claude Code のプラグインと、スキル 4 つ）の変更履�
 - **`/ced-skills:explain` コマンドを廃止**（互換なし）。`ced-explain` スキルに置き換えた。呼び方は、話しかける、または `/ced-skills:ced-explain`（他ツールは `$ced-explain`・`/ced-explain`）。引数（`--name`・`--slides`・`--audience`・`--out`・`--max-files`・`--source-dir`）はそのまま使える
 - **`ced-explain` は、どのツールにも同じ SKILL.md が入る**。Claude Code にも入る。`adapters/` と `scripts/build_explain_skill.py`（生成）をやめた。`install.sh` は 5 スキルを、どのツールにも入れる。Gemini CLI は `--path plugins` だけでよい
 - 子スキル 4 つの description を、「通常の依頼の入口は ced-explain。名前を指定されたとき、または ced-explain から呼ばれたときに使う」に絞った。「必ずこのスキルを使う」を外した（二重に反応しないため）。本体の手順は変えていない
+- **一括の手順 4**：最終スライドは `sources` 型（リンクの箇条だけ）にし、補足は `note:` に移す（lint の warn を残さない）。スライドの名前は、出力フォルダ名から日付を除いたものにし、入力のファイル名から作らない（実入力の通しで出た 2 件の修正）
 - `tests/check_portable.py`・`check_explain.py`・`test_plugin_install.sh`・`check_readme.py` を、スキル版に合わせた
 
 ### 未検証
