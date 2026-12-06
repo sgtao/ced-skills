@@ -5,8 +5,6 @@ ced-skills（Claude Code のプラグインと、スキル 4 つ）の変更履�
 ---
 ## [0.1.0] - 2026-12-06
 
-破壊的変更を含むので、版を 0.0.x から 0.1.0 に上げた。
-
 ### 追加
 - **`ced-explain` スキル**：スキルセットの最初のスキル（入口）。`plugins/ced-explain/SKILL.md`。依頼を「依頼の仕分け」の表で振り分ける（案内／変換だけ→`ced-url-to-md`・`ced-pdf-to-md-ja`／解説メモだけ→`ced-craft-explanation-docs`／スライドだけ→`ced-websearch-slide-ja`／一括）。迷ったら一括。一括の手順は、旧 `explain.md` の手順 1〜5 をそのまま移した
 - **「何ができますか？」への答え**：`ced-explain` が、何も作らずに `plugins/ced-explain/references/`（`overview.md`・`skills.md`・`usage.md`・`faq.md`）をもとに案内する。利用者向けの説明の正本。README は要約とリンク
@@ -19,11 +17,6 @@ ced-skills（Claude Code のプラグインと、スキル 4 つ）の変更履�
 - 子スキル 4 つの description を、「通常の依頼の入口は ced-explain。名前を指定されたとき、または ced-explain から呼ばれたときに使う」に絞った。「必ずこのスキルを使う」を外した（二重に反応しないため）。本体の手順は変えていない
 - **一括の手順 4**：最終スライドは `sources` 型（リンクの箇条だけ）にし、補足は `note:` に移す（lint の warn を残さない）。スライドの名前は、出力フォルダ名から日付を除いたものにし、入力のファイル名から作らない（実入力の通しで出た 2 件の修正）
 - `tests/check_portable.py`・`check_explain.py`・`test_plugin_install.sh`・`check_readme.py` を、スキル版に合わせた
-
-### 未検証
-- 実機での入口の動き（「Markdown にして」が `ced-explain` 経由で子スキルに振り分けられるか、「何ができますか？」の答え）。Claude Code の実機で確かめる
-- Claude.ai・Claude Desktop への ZIP のアップロード（ZIP の中身はテストで確かめた）
-- 子スキルの description を絞ったことによる、単独の依頼の起動のしやすさの変化
 
 ---
 ## [0.0.3] - 2026-11-21
