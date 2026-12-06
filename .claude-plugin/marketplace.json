@@ -4,14 +4,14 @@
     "name": "sgtao"
   },
   "metadata": {
-    "description": "解説コンテンツを作る Claude Code スキル集（url-to-md・pdf-to-md-ja・craft-explanation-docs・websearch-slide-ja と explain コマンド）"
+    "description": "解説コンテンツを作る Claude Code スキル集（入口 ced-explain と、url-to-md・pdf-to-md-ja・craft-explanation-docs・websearch-slide-ja）"
   },
   "plugins": [
     {
       "name": "ced-skills",
       "source": "./plugins",
       "description": "任意のドキュメント・情報から、解説メモと解説スライドを作る",
-      "version": "0.0.3"
+      "version": "0.1.0"
     }
   ]
 }

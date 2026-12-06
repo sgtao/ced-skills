@@ -29,6 +29,8 @@ def check_stale(text: str):
     for n, line in enumerate(text.splitlines(), 1):
         if re.search(r"英語の\s*YouTube", line) and "字幕が取れ" in line:
             out.append(f"{n} 行目: 古い字幕の注意が残っている: {line.strip()[:50]}")
+        if "/ced-skills:explain" in line:
+            out.append(f"{n} 行目: 廃止したコマンド /ced-skills:explain が残っている（v0.1.0 で ced-explain スキルになった）")
     return out
 
 
@@ -64,7 +66,7 @@ def check_targets(text: str):
 
 # README の開発者向けの節に載せるもの（実在するものだけを書く。無ければ載せない）
 LISTED = [
-    "adapters/", "scripts/install.sh", "scripts/build_explain_skill.py",
+    "plugins/ced-explain/", "scripts/install.sh",
     "tests/check_portable.py", "tests/check_readme.py", "tests/check_output_layout.py",
     "tests/check_explain.py", "tests/test_install.py", "CHANGELOG.md",
 ]
@@ -86,7 +88,7 @@ INSTALL_COMMANDS = [
     "copilot plugin marketplace add sgtao/ced-skills",
     "copilot plugin install ced-skills@ced-skills",
     "gemini skills install https://github.com/sgtao/ced-skills.git --path plugins",
-    "gemini skills install https://github.com/sgtao/ced-skills.git --path adapters",
+    "install.sh --zip",
     "install.sh --target agents",
     "install.sh --target antigravity",
 ]

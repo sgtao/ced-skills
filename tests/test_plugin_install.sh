@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 合格条件 3：一時の CLAUDE_CONFIG_DIR でプラグインだけを入れると、スキル 4 つとコマンド explain の計 5 つが認識される
+# 合格条件 3：一時の CLAUDE_CONFIG_DIR でプラグインだけを入れると、スキル 5 つ（ced-explain と 4 つの子スキル。コマンドは無い）が認識される
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
@@ -15,11 +15,11 @@ echo "$details"
 
 inv=$(echo "$details" | grep -E '^ *Skills \(' | head -1)
 total=$(echo "$inv" | grep -oE 'Skills \([0-9]+\)' | grep -oE '[0-9]+')
-names=$(echo "$inv" | grep -oE 'ced-(url-to-md|pdf-to-md-ja|craft-explanation-docs|websearch-slide-ja)|explain' | sort -u | wc -l | tr -d ' ')
-echo "components listed: ${total:-none} (want 5); matched names: $names (want 5: 4 ced- skills + explain)"
+names=$(echo "$inv" | grep -oE 'ced-(explain|url-to-md|pdf-to-md-ja|craft-explanation-docs|websearch-slide-ja)' | sort -u | wc -l | tr -d ' ')
+echo "components listed: ${total:-none} (want 5); matched names: $names (want 5 ced- skills)"
 fail=0
 [ "${total:-0}" -eq 5 ] && [ "$names" -eq 5 ] || { echo "FAIL: component inventory"; fail=1; }
 claude plugin uninstall ced-skills@ced-skills >/dev/null 2>&1
 claude plugin marketplace remove ced-skills >/dev/null 2>&1
-[ "$fail" -eq 0 ] && echo "PASS: plugin install (5 components)" || echo "FAIL: plugin install"
+[ "$fail" -eq 0 ] && echo "PASS: plugin install (5 skills)" || echo "FAIL: plugin install"
 exit "$fail"

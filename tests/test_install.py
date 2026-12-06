@@ -2,8 +2,8 @@
 """合格条件 4：install.sh を一時 HOME で動かし、3 通りのスコープ・--uninstall・--dry-run を確かめる。
 
 確かめること:
-- --scope user・--scope project・--dir の各々で、ced- の 4 スキルが入る
-- 同じ指定の --uninstall で、ced- の 4 つだけが消え、ほかのスキル（url-to-md などの元の名前を含む）は残る
+- --scope user・--scope project・--dir の各々で、ced- の 5 スキル（ced-explain を含む）が入る
+- 同じ指定の --uninstall で、ced- の 5 つだけが消え、ほかのスキル（url-to-md などの元の名前を含む）は残る
 - --dry-run は、インストールでもアンインストールでも、ファイルを 1 つも変えない
 - --list-targets は claude を含み、未対応のツールは失敗する
 
@@ -15,11 +15,12 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 INSTALL = REPO / "scripts" / "install.sh"
-CED = ["ced-url-to-md", "ced-pdf-to-md-ja", "ced-craft-explanation-docs", "ced-websearch-slide-ja"]
+CED = ["ced-explain", "ced-url-to-md", "ced-pdf-to-md-ja", "ced-craft-explanation-docs", "ced-websearch-slide-ja"]
 
 
 def snapshot(root: Path):
@@ -225,7 +226,7 @@ class MultiTargetTest(unittest.TestCase):
         self.assertEqual(len(listed), len(set(listed)), listed)
         self.assertEqual(len(listed), 2, listed)
 
-    def test_uninstall_removes_only_ced_four_for_each_target(self):
+    def test_uninstall_removes_only_ced_for_each_target(self):
         for (target, scope) in TARGET_DIRS:
             with self.subTest(target=target, scope=scope):
                 self.seed_foreign_everywhere(target, scope)
@@ -320,7 +321,7 @@ class MultiTargetTest(unittest.TestCase):
         self.assertEqual(snapshot(self.home) + snapshot(self.proj), before)
 
 
-# ---- v0.0.2 M7：ced-explain は claude 以外に入り、claude には入らない ---------------------
+# ---- v0.1.0：ced-explain は plugins/ の通常のスキル。どのツールにも入る ----------------------
 class ExplainSkillTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="ced-explain-"))
@@ -336,61 +337,33 @@ class ExplainSkillTest(unittest.TestCase):
         return subprocess.run(["bash", str(INSTALL), *args], cwd=self.tmp, env=self.env,
                               input="", capture_output=True, text=True, timeout=120)
 
-    def test_claude_user_does_not_get_ced_explain(self):
-        r = self.run_install("--target", "claude", "--scope", "user", "-y")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertFalse((self.home / ".claude/skills/ced-explain").exists())
-        self.assertEqual(sorted(n for n in CED if (self.home / ".claude/skills" / n / "SKILL.md").exists()), sorted(CED))
-
-    def test_other_targets_get_ced_explain_and_the_four(self):
-        cases = [("agents", "user", ".agents/skills"), ("copilot", "user", ".copilot/skills"),
-                 ("antigravity", "user", ".gemini/config/skills"), ("agents", "project", None)]
+    def test_every_target_gets_ced_explain_with_its_references(self):
+        cases = [("claude", "user", ".claude/skills"), ("agents", "user", ".agents/skills"),
+                 ("copilot", "user", ".copilot/skills"), ("antigravity", "user", ".gemini/config/skills")]
         for target, scope, rel in cases:
-            with self.subTest(target=target, scope=scope):
-                args = ["--target", target, "--scope", scope, "-y"]
-                if scope == "project":
-                    args += ["--project-dir", str(self.tmp)]
-                    rel = ".agents/skills" if target == "agents" else rel
-                r = self.run_install(*args)
+            with self.subTest(target=target):
+                r = self.run_install("--target", target, "--scope", scope, "-y")
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                d = (self.home if scope == "user" else self.tmp) / rel
+                d = self.home / rel
                 self.assertTrue((d / "ced-explain" / "SKILL.md").is_file(), str(d))
+                self.assertTrue((d / "ced-explain" / "references" / "overview.md").is_file(), str(d))
                 self.assertEqual(sorted(n for n in CED if (d / n / "SKILL.md").is_file()), sorted(CED))
 
-    def test_all_user_puts_explain_only_outside_claude(self):
-        r = self.run_install("--target", "all", "--scope", "user", "-y")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertFalse((self.home / ".claude/skills/ced-explain").exists())
-        self.assertTrue((self.home / ".agents/skills/ced-explain/SKILL.md").is_file())
-        self.assertTrue((self.home / ".gemini/config/skills/ced-explain/SKILL.md").is_file())
-
-    def test_claude_install_does_not_need_the_generated_adapter(self):
-        """claude は ced-explain を使わないので、生成物（adapters/）が無くても入る。"""
+    def test_install_stops_without_ced_explain_source(self):
         copy = self.tmp / "copy"
         (copy / "scripts").mkdir(parents=True)
         (copy / "plugins").mkdir()
         shutil.copy(INSTALL, copy / "scripts" / "install.sh")
         for name in CED:
-            shutil.copytree(REPO / "plugins" / name, copy / "plugins" / name)
+            if name != "ced-explain":
+                shutil.copytree(REPO / "plugins" / name, copy / "plugins" / name)
         r = subprocess.run(["bash", str(copy / "scripts" / "install.sh"), "--target", "claude", "--scope", "user", "-y"],
-                           cwd=self.tmp, env=self.env, input="", capture_output=True, text=True, timeout=120)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(sorted(n for n in CED if (self.home / ".claude/skills" / n / "SKILL.md").exists()), sorted(CED))
-
-    def test_non_claude_install_stops_without_the_adapter(self):
-        copy = self.tmp / "copy"
-        (copy / "scripts").mkdir(parents=True)
-        (copy / "plugins").mkdir()
-        shutil.copy(INSTALL, copy / "scripts" / "install.sh")
-        for name in CED:
-            shutil.copytree(REPO / "plugins" / name, copy / "plugins" / name)
-        r = subprocess.run(["bash", str(copy / "scripts" / "install.sh"), "--target", "agents", "--scope", "user", "-y"],
                            cwd=self.tmp, env=self.env, input="", capture_output=True, text=True, timeout=120)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("ced-explain", r.stderr)
-        self.assertFalse((self.home / ".agents/skills").exists(), "止まるときは何も入れない")
+        self.assertFalse((self.home / ".claude/skills").exists(), "止まるときは何も入れない")
 
-    def test_uninstall_removes_ced_explain_outside_claude(self):
+    def test_uninstall_removes_ced_explain_too(self):
         self.assertEqual(self.run_install("--target", "copilot", "--scope", "user", "-y").returncode, 0)
         d = self.home / ".copilot/skills"
         (d / "other-skill").mkdir()
@@ -399,6 +372,102 @@ class ExplainSkillTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertFalse((d / "ced-explain").exists())
         self.assertTrue((d / "other-skill" / "SKILL.md").is_file())
+
+
+# ---- v0.1.0：--zip（スキルごとの ZIP を作る。Claude.ai・Claude Desktop の「スキルをアップロード」用） --------------
+class ZipTest(unittest.TestCase):
+    EXCLUDED = ("__pycache__", ".DS_Store", ".pyc")
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="ced-zip-"))
+        self.home = self.tmp / "home"
+        self.out = self.tmp / "out"
+        self.home.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if k != "CLAUDE_SKILLS_DIR"}
+        self.env["HOME"] = str(self.home)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_install(self, *args):
+        return subprocess.run(["bash", str(INSTALL), *args], cwd=self.tmp, env=self.env,
+                              input="", capture_output=True, text=True, timeout=120)
+
+    def source_files(self, name):
+        root = REPO / "plugins" / name
+        return sorted(f"{name}/{p.relative_to(root).as_posix()}" for p in root.rglob("*")
+                      if p.is_file() and not any(x in p.parts or p.name.endswith(x) for x in self.EXCLUDED))
+
+    def test_zip_makes_one_zip_per_skill_with_the_folder_at_the_root(self):
+        r = self.run_install("--zip", "--out", str(self.out))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), sorted(f"{n}.zip" for n in CED))
+        for n in CED:
+            with self.subTest(skill=n), zipfile.ZipFile(self.out / f"{n}.zip") as z:
+                names = [x for x in z.namelist() if not x.endswith("/")]
+                self.assertIn(f"{n}/SKILL.md", names)
+                self.assertTrue(all(x.startswith(f"{n}/") for x in z.namelist()), "ZIP の直下はスキルのフォルダ 1 つだけ")
+                self.assertEqual(sorted(names), self.source_files(n))
+                self.assertIsNone(z.testzip())
+
+    def test_zip_of_ced_explain_carries_the_references(self):
+        self.assertEqual(self.run_install("--zip", "--out", str(self.out)).returncode, 0)
+        with zipfile.ZipFile(self.out / "ced-explain.zip") as z:
+            for f in ("overview", "skills", "usage", "faq"):
+                self.assertIn(f"ced-explain/references/{f}.md", z.namelist())
+
+    def test_zip_leaves_no_junk_files(self):
+        self.assertEqual(self.run_install("--zip", "--out", str(self.out)).returncode, 0)
+        for n in CED:
+            with zipfile.ZipFile(self.out / f"{n}.zip") as z:
+                for name in z.namelist():
+                    self.assertFalse(any(x in name for x in self.EXCLUDED), name)
+
+    def test_zip_does_not_touch_skill_folders(self):
+        before = snapshot(self.home)
+        self.assertEqual(self.run_install("--zip", "--out", str(self.out)).returncode, 0)
+        self.assertEqual(snapshot(self.home), before)
+
+    def test_zip_dry_run_writes_nothing_and_lists_the_names(self):
+        r = self.run_install("--zip", "--out", str(self.out), "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse(self.out.exists())
+        for n in CED:
+            self.assertIn(f"{n}.zip", r.stdout)
+
+    def test_zip_is_repeatable_and_replaces_only_its_own_zips(self):
+        self.out.mkdir()
+        (self.out / "keep.txt").write_text("keep", encoding="utf-8")
+        self.assertEqual(self.run_install("--zip", "--out", str(self.out)).returncode, 0)
+        self.assertEqual(self.run_install("--zip", "--out", str(self.out)).returncode, 0)
+        self.assertEqual((self.out / "keep.txt").read_text(encoding="utf-8"), "keep")
+        self.assertEqual(len(list(self.out.glob("*.zip"))), len(CED))
+
+    def test_zip_default_out_is_dist_under_the_repo(self):
+        """--out を省くと、リポジトリの dist/ に作る（.gitignore 済み）。"""
+        dist = REPO / "dist"
+        existed = dist.exists()
+        try:
+            r = self.run_install("--zip")
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertTrue((dist / "ced-explain.zip").is_file())
+        finally:
+            if not existed:
+                shutil.rmtree(dist, ignore_errors=True)
+
+    def test_zip_cannot_be_combined_with_install_options(self):
+        for extra in (["--uninstall"], ["--dir", str(self.tmp / "d")], ["--target", "agents"],
+                      ["--scope", "project"], ["--project-dir", str(self.tmp)]):
+            with self.subTest(extra=extra):
+                r = self.run_install("--zip", "--out", str(self.out), *extra)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertIn("--zip", r.stderr)
+                self.assertFalse(self.out.exists())
+
+    def test_out_without_zip_is_an_error(self):
+        r = self.run_install("--out", str(self.out), "-y")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("--out", r.stderr)
 
 
 if __name__ == "__main__":

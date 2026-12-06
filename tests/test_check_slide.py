@@ -100,12 +100,12 @@ class VarietyTest(unittest.TestCase):
 
 
 class ExplainSpecTest(unittest.TestCase):
-    """explain.md の確定値（ビジュアル）に D11 の指定があるか（合格条件 4）。"""
+    """ced-explain の確定値（ビジュアル）に D11 の指定があるか（合格条件 4）。"""
 
     def visual_line(self):
-        text = (HERE.parent / "plugins" / "commands" / "explain.md").read_text(encoding="utf-8")
+        text = (HERE.parent / "plugins" / "ced-explain" / "SKILL.md").read_text(encoding="utf-8")
         lines = [ln for ln in text.splitlines() if "ビジュアル:" in ln]
-        self.assertTrue(lines, "explain.md にビジュアルの確定値が無い")
+        self.assertTrue(lines, "ced-explain の SKILL.md にビジュアルの確定値が無い")
         # 確定値の行（インデントした箇条）の続き行も含める
         i = text.splitlines().index(lines[0])
         block = [lines[0]]

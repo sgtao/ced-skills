@@ -11,6 +11,7 @@ description: >
   PDF/Officeは図の再現のため、PDF経由なら ced-pdf-to-md-ja に委譲し、
   PDF化できない環境ではスクリプトで直接変換する。
   URLの取得ができないときは、変換を始めずに理由を返して終了する。
+  通常の依頼の入口は ced-explain（そこから振り分けられる）。このスキルは、名前を指定されたとき、または ced-explain から呼ばれたときに使う。
 ---
 
 # ced-url-to-md — URL・ファイルを Markdown に変換する

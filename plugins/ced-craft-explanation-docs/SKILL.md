@@ -8,6 +8,7 @@ description: |
   「このスキルの使い方を教えて」「どう頼めばいい？」と聞かれたときは、何も作らず使い方を答える。
   対象外: Markdown への変換だけ（ced-url-to-md）、スライドだけ（ced-websearch-slide-ja）、
   GLOBIS 学び放題の講座フォルダの深掘り（globis-course-deepdive）。
+  通常の依頼の入口は ced-explain（そこから振り分けられる）。このスキルは、名前を指定されたとき、または ced-explain から呼ばれたときに使う。
 ---
 # ced-craft-explanation-docs — 解説メモ一式を作るスキル
 

@@ -13,18 +13,30 @@ URL・PDF・Word／Excel／PowerPoint・YouTube の動画から、**解説メモ
 
 | スキル | 受け持つこと |
 |---|---|
+| `ced-explain` | **入口（最初のスキル）**。依頼を聞いて、案内・子スキルの呼び出し・解説メモとスライドの一括作成に振り分ける |
 | `ced-url-to-md` | URL・ファイル・YouTube を Markdown（見出しや表を書ける軽い文書の形式）にする |
 | `ced-pdf-to-md-ja` | PDF を、表と図を保ったまま Markdown にする |
 | `ced-craft-explanation-docs` | Markdown から、解説メモ一式（5 つのファイル）を作る |
 | `ced-websearch-slide-ja` | 解説をスライド（Markdown と HTML）にする |
 
-この 4 つを順に呼ぶ手順を 1 つのコマンド `/ced-skills:explain` にまとめてあります。**ふだん使うのはこのコマンドだけ**です。
+**ふだん話しかけるのは `ced-explain` だけ**です。「この URL を解説して」と頼めば、残りの 4 つを順に呼んで、解説メモとスライドまで作ります。「この URL を Markdown にして」「解説メモだけ作って」のように一部だけ頼むと、該当する子スキルに振り分けます。
+
+### 「何ができますか？」と聞く
+
+`ced-explain` に「何ができますか？」「使い方を教えて」と聞くと、何も作らずに、同梱の文書をもとに案内します。その文書は `plugins/ced-explain/references/` にあります（この README より詳しい、正本です）。
+
+| 文書 | 中身 |
+|---|---|
+| [overview.md](plugins/ced-explain/references/overview.md) | 何ができるか、流れ、できあがるもの |
+| [skills.md](plugins/ced-explain/references/skills.md) | 5 つのスキルの役割と、直接頼む言い方 |
+| [usage.md](plugins/ced-explain/references/usage.md) | 呼び方、入力の種類、オプション、注意 |
+| [faq.md](plugins/ced-explain/references/faq.md) | よくある質問 |
 
 ## 何ができるか
 
 ```
 入力（URL・PDF・動画など）
-      ↓  /ced-skills:explain
+      ↓  ced-explain に「解説して」と頼む
 出力（今いるフォルダの直下に作る。例：./261118_claude-code-plugin-guide/）
   ├── README.md／01_source.md／02_explanation_memo.md／11_question_and_answer.md／12_LLM_prompts_as_guide.md
   │                        解説メモ 5 つ（直下に置く）
@@ -89,26 +101,27 @@ Claude Code を開き、次の 2 行を順に入力します（`/plugin` で始�
 - 1 行目：このリポジトリ（GitHub の `sgtao/ced-skills`）を、プラグインの配布元（marketplace）として登録する
 - 2 行目：その中の `ced-skills` プラグインを入れる
 
-入ったかどうかは、`/ced-skills:explain` と入力して候補に出れば確認できます。候補に出ないときは、`/plugin` で `ced-skills` が入っているか（有効か）を見て、それでも出なければ Claude Code を開き直してください。
+入ったかどうかは、「何ができますか？」と聞いて `ced-explain` が答えれば確認できます（`/ced-skills:ced-explain` と入力して候補に出ても確認できます）。候補に出ないときは、`/plugin` で `ced-skills` が入っているか（有効か）を見て、それでも出なければ Claude Code を開き直してください。
 
 手元にクローンしたフォルダから入れるときは、1 行目の `sgtao/ced-skills` を、そのフォルダのパスに替えてください。
 
 ### ツールごとの入れ方（Claude Code 以外）
 
-入れ方は、ツールごとに違います。**4 つのスキル（`ced-url-to-md` など）は、どのツールにも同じものが入ります。** 違うのは、入れるコマンドと、「1 度の指示で解説メモとスライドを作る」入口が入るかどうかです。
+入れ方は、ツールごとに違います。**5 つのスキル（入口の `ced-explain` と、`ced-url-to-md` など 4 つの子スキル）は、どのツールにも同じものが入ります。** 違うのは、入れる方法と、呼び方だけです。
 
-- Claude Code：コマンド `/ced-skills:explain`（プラグインに入っています）
-- そのほかのツール：スキル `ced-explain`（`install.sh` か、下の Gemini CLI の `--path adapters` で入ります）
+- Claude Code：プラグインで入れ、話しかけるか `/ced-skills:ced-explain` で呼ぶ
+- そのほかのツール：`install.sh` などで入れ、呼び方は対応ツールの表を見る（`$ced-explain`・`/ced-explain`）
+- Claude.ai・Claude Desktop：スキルごとの ZIP（`install.sh --zip`）をアップロードする（下の「ZIP で入れる」）
 
 「確認の状態」の読み方：**公式の文書で確認** は、コマンドの書き方を、そのツールの公式の文書で読んだ状態です（確認日 2026-11-19）。ced-skills そのものを、そのツールの実機で動かして確かめた、という意味ではありません。実機で動かしたものは、まだありません（対応ツールの表の「実機で確認済み」を見てください）。
 
 | ツール | 入れ方（おすすめ） | 入るもの | 確認の状態 |
 |---|---|---|---|
-| Claude Code | プラグイン（上の 2 行） | 4 スキル＋コマンド | 検査済み（`plugin validate`・一時の設定での認識） |
-| Copilot CLI | マーケットプレイス（下） | 4 スキル。コマンドは入らない見込み | コマンドは公式の文書で確認。ced-skills では未検証 |
-| Gemini CLI | `gemini skills install`（下） | 4 スキル（`--path plugins`）、`ced-explain`（`--path adapters`） | コマンドは公式の文書で確認。ced-skills では未検証 |
-| Codex | `install.sh --target agents` | 4 スキル＋`ced-explain` | 配置を検査済み。実機は未検証 |
-| Antigravity | `install.sh --target antigravity` | 4 スキル＋`ced-explain` | 配置と再読み込みの方法は公式の文書で確認。実機は未検証 |
+| Claude Code | プラグイン（上の 2 行） | 5 スキル | 検査済み（`plugin validate`・一時の設定での認識） |
+| Copilot CLI | マーケットプレイス（下） | 5 スキル | コマンドは公式の文書で確認。ced-skills では未検証 |
+| Gemini CLI | `gemini skills install`（下） | 5 スキル（`--path plugins`） | コマンドは公式の文書で確認。ced-skills では未検証 |
+| Codex | `install.sh --target agents` | 5 スキル | 配置を検査済み。実機は未検証 |
+| Antigravity | `install.sh --target antigravity` | 5 スキル | 配置と再読み込みの方法は公式の文書で確認。実機は未検証 |
 
 **Copilot CLI**（マーケットプレイスから入れる）
 
@@ -117,7 +130,7 @@ copilot plugin marketplace add sgtao/ced-skills
 copilot plugin install ced-skills@ced-skills
 ```
 
-Copilot CLI は、マーケットプレイスの設定を `.claude-plugin/marketplace.json` からも読みます（公式の文書）。ただしプラグインの `commands` は、Copilot では既定で読まれないので、`/ced-skills:explain` は使えない見込みです。`ced-explain` も入れたいときは、次のコマンドを使います（入れた後は、新しいセッションを開きます）。
+Copilot CLI は、マーケットプレイスの設定を `.claude-plugin/marketplace.json` からも読みます（公式の文書）。プラグインのスキルが Copilot で読まれるかは、実機で確かめていません（未検証）。読まれないときは、次のコマンドで直接入れます（入れた後は、新しいセッションを開きます）。
 
 ```bash
 bash scripts/install.sh --target copilot --scope user
@@ -127,10 +140,9 @@ bash scripts/install.sh --target copilot --scope user
 
 ```
 gemini skills install https://github.com/sgtao/ced-skills.git --path plugins
-gemini skills install https://github.com/sgtao/ced-skills.git --path adapters
 ```
 
-1 つ目で 4 スキル、2 つ目で `ced-explain` が入ります。`--scope workspace` を付けると、今のプロジェクトだけに入ります。入れた後は、新しいセッションを開くか、`/skills reload` を入力します。クローンしたフォルダから入れるときは `bash scripts/install.sh --target agents --scope user` でも同じ場所（`~/.agents/skills`）に入ります。
+5 スキルが入ります。`--scope workspace` を付けると、今のプロジェクトだけに入ります。入れた後は、新しいセッションを開くか、`/skills reload` を入力します。クローンしたフォルダから入れるときは `bash scripts/install.sh --target agents --scope user` でも同じ場所（`~/.agents/skills`）に入ります。
 
 **Codex**
 
@@ -175,20 +187,37 @@ bash scripts/install.sh --target all --scope project --project-dir <dir>   # 複
 bash scripts/install.sh --dir <フォルダ>                                  # 任意の配置先へ（単一の --target と使う。all とは使えない）
 bash scripts/install.sh --scope user --dry-run                            # 何も書かず、行う操作だけ表示
 bash scripts/install.sh --scope user -y                                   # 確認の問いを省く
-bash scripts/install.sh --target copilot --scope user --uninstall         # ced- の 4 つだけ外す
+bash scripts/install.sh --target copilot --scope user --uninstall         # ced- の 5 つだけ外す
 ```
 
 プロジェクトの `.claude/skills` と `.agents/skills` の両方に入れると、Copilot CLI が両方を読むので、警告が出ます（どちらか一方にしてください）。
 
-この方法では、**`/ced-skills:explain` は使えません**（コマンドは入らず、スキル 4 つだけが入ります）。代わりに [docs/instructions.md](docs/instructions.md) の「3. 自然文で頼む」の例文を Claude に渡してください。
+この方法でも、プラグインと同じ 5 つのスキルが入ります。`ced-explain` に話しかけて使います（例文は [docs/instructions.md](docs/instructions.md)）。
+
+### ZIP で入れる（Claude.ai・Claude Desktop）
+
+Claude.ai や Claude Desktop の「スキルをアップロード」には、スキルごとの ZIP を使います。`install.sh --zip` が、5 つのスキルの ZIP を作ります。
+
+```bash
+bash scripts/install.sh --zip                          # dist/ に ced-explain.zip など 5 つを作る
+bash scripts/install.sh --zip --out ~/Downloads/ced    # 作る場所を指定する
+bash scripts/install.sh --zip --dry-run                # 何も書かず、作る ZIP の名前だけ表示
+```
+
+- ZIP の直下は、スキルのフォルダ 1 つだけです（`ced-explain/SKILL.md` など）。`__pycache__`・`.pyc`・`.DS_Store` は入れません。
+- `ced-explain` は子スキルを呼ぶので、**5 つとも**アップロードしてください。
+- `--zip` は、スキルのフォルダへの配置（`--target`・`--scope`・`--dir`・`--uninstall`）とは併用できません。
+- ZIP の中身はテストで確かめていますが、Claude.ai・Claude Desktop の実機では確かめていません（未検証）。スクリプトを動かす環境（Python・`uv`・Node.js・通信）がそちらにあるかにも依存します。
 
 ## 使い方
 
 ### 1. まず 1 回、動かしてみる
 
 ```
-/ced-skills:explain https://example.com/article
+この URL を解説して： https://example.com/article
 ```
+
+（Claude Code では `/ced-skills:ced-explain https://example.com/article` でも呼べます。）
 
 `https://example.com/article` の部分は、解説したい URL か、手元のファイルのパス（例：`./report.pdf`。Claude Code を開いたフォルダが基準）に替えます。YouTube の URL も使えます。
 
@@ -212,7 +241,7 @@ bash scripts/install.sh --target copilot --scope user --uninstall         # ced-
 答えを最初から渡すと、質問は出ません。
 
 ```
-/ced-skills:explain ./report.pdf --name report-guide --slides 8 --audience 実務で使う人
+/ced-skills:ced-explain ./report.pdf --name report-guide --slides 8 --audience 実務で使う人
 ```
 
 | 指定 | 意味 |
@@ -244,13 +273,11 @@ ced-skills/
 ├── .claude-plugin/marketplace.json     リポジトリ自体を marketplace にする（プラグインの置き場は ./plugins）
 ├── plugins/                            プラグイン ced-skills の根（.claude-plugin/plugin.json がここにある）
 │   ├── .claude-plugin/plugin.json
-│   ├── ced-url-to-md/  ced-pdf-to-md-ja/  ced-craft-explanation-docs/  ced-websearch-slide-ja/
-│   └── commands/explain.md             総合インストラクション
-├── adapters/ced-explain/SKILL.md       Claude Code 以外のツール向けの ced-explain（生成物。手で直さない）
+│   ├── ced-explain/                    入口のスキル（SKILL.md と、案内の文書 references/）
+│   └── ced-url-to-md/  ced-pdf-to-md-ja/  ced-craft-explanation-docs/  ced-websearch-slide-ja/
 ├── CHANGELOG.md                        変更履歴（版ごとの追加・変更・修正と、未検証のこと）
 ├── docs/instructions.md                総合インストラクションの例（貼り付け用）
 ├── scripts/install.sh                  スキルを、ツールごとの skills フォルダへ直接入れる・外す
-├── scripts/build_explain_skill.py      explain.md から adapters/ced-explain を生成する
 ├── pyproject.toml・uv.lock              開発用の依存（pytest ほか。配布物には入らない）
 └── tests/                              合格条件の検査
     ├── source/11・source/12            元のリポジトリから移したテスト（フォルダごとに別プロセスで走らせる）
@@ -264,13 +291,13 @@ ced-skills/
 
 - 手で `~/.claude/skills/<名前>` のフォルダを消す
 
-このリポジトリの `install.sh --uninstall` が消すのは `ced-` の 4 つだけで、元の名前のスキルには触りません。
+このリポジトリの `install.sh --uninstall` が消すのは `ced-` の 5 つだけで、元の名前のスキルには触りません。
 
 ## 開発の仕方
 
 このリポジトリが、スキルの唯一の正です。直すときは `plugins/ced-*/` を直接直します。元のリポジトリ（11・12・13）の中身は、ここに移しました。以後の変更はこのリポジトリで行います。
 
-- **直す場所**：`plugins/ced-*/`（スキル）、`plugins/commands/explain.md`（総合インストラクション。`adapters/ced-explain/SKILL.md` は `python3 scripts/build_explain_skill.py` で作り直す。手で直さない）
+- **直す場所**：`plugins/ced-*/`（スキル）、`plugins/ced-explain/SKILL.md`（入口。仕分けと一括の手順）と `plugins/ced-explain/references/`（「何ができますか？」の答えの正本。README と食い違わないように直す）
 - **テストの走らせ方**：`bash tests/run_all.sh`。元のテスト（`tests/source/11`・`tests/source/12`）は、フォルダごとに別プロセスで走る（同じ名前のモジュールを使うため）。依存は `pyproject.toml`・`uv.lock`（`uv` で実行。配布物には入らない）
 - **単独の確かめ**：`bash tests/check_standalone.sh` は、元の資料フォルダを置かない一時フォルダに、コミット済みの内容をクローンして全テストを走らせる。配布される形だけで通ることを確かめるとき使う（コミット前は `--worktree` で作業ツリーを確かめる）
 - **版の上げ方**：`plugins/.claude-plugin/plugin.json`・`.claude-plugin/marketplace.json`・`CHANGELOG.md`・タグを同じ版にそろえる（`python3 tests/check_readme.py --only changelog` で確かめる）
@@ -281,13 +308,14 @@ ced-skills/
 | 確かめること | コマンド |
 |---|---|
 | プラグインの検査（validate、警告 0） | `bash tests/check_plugin.sh` |
-| 一時の設定で入れて、5 つ（スキル 4・コマンド 1）が認識される | `bash tests/test_plugin_install.sh` |
+| 一時の設定で入れて、5 つのスキルが認識される | `bash tests/test_plugin_install.sh` |
 | 全テスト（元のテストを含む） | `bash tests/run_all.sh` |
 | 元の資料フォルダを置かない場所で全テストが通る | `bash tests/check_standalone.sh` |
-| install.sh（4 ツールと all、2 つのスコープ、--uninstall、--dry-run、ced-explain の配置） | `python3 tests/test_install.py` |
+| install.sh（4 ツールと all、2 つのスコープ、--uninstall、--dry-run、ced-explain の配置、--zip） | `python3 tests/test_install.py` |
 | YouTube の字幕の選択（地域付きの言語コード en-US を含む） | `python3 tests/test_caption_track.py` |
 | explain の質問・出力の形・入力の決め方（静的検査。`--stream` で E2E の記録も見る） | `python3 tests/check_explain.py` と `python3 tests/test_check_explain.py` |
-| ced-explain が生成結果と一致し、禁止した語句が無い | `python3 tests/check_portable.py` と `python3 scripts/build_explain_skill.py --check` |
+| 5 スキルの形（name・description）と、ced-explain にツール固有の語が無い | `python3 tests/check_portable.py` |
+| ced-explain が入口になっている（仕分け・references・子スキルの説明文・README） | `uv run --python 3.12 pytest tests/test_ced_explain_skill.py` |
 | README に、古い字幕の注意が無く、入力の種類・対応表・構成が載っている | `python3 tests/check_readme.py` |
 | 出力の形（見本 2 つが合格、不合格の見本 3 つが不合格） | `python3 tests/test_check_output_layout.py` |
 | 実際の出力の形 | `python3 tests/check_output_layout.py <出力フォルダ>` |
@@ -301,18 +329,18 @@ ced-skills/
 
 | ツール | 呼び方 | ユーザー単位の配置先（`--target`） | 配置を検査済み | 実機で確認済み |
 |---|---|---|---|---|
-| Claude Code | `/ced-skills:explain` | `~/.claude/skills`（プラグインで入れる） | ✓（プラグインの検査と `install.sh` のテスト） | 未検証（v0.0.3 の H2〜H5 で確かめる） |
+| Claude Code | 話しかける、または `/ced-skills:ced-explain` | `~/.claude/skills`（プラグインで入れる） | ✓（プラグインの検査と `install.sh` のテスト） | 未検証（v0.0.3 の H2〜H5 で確かめる） |
 | Codex | `$ced-explain` | `~/.agents/skills`（`--target agents`） | ✓（`install.sh` のテスト） | 未検証（H6） |
 | Copilot CLI | `/ced-explain`（`/skills reload` のあと） | `~/.copilot/skills`（`--target copilot`） | ✓（`install.sh` のテスト） | 未検証（H6） |
 | Gemini CLI | 説明文の依頼で選ばれる（新しいセッションか `/skills reload` のあと） | `~/.agents/skills`（`--target agents`） | ✓（`install.sh` のテスト） | 未検証（H6） |
 | Antigravity | `/ced-explain`（`/skills reload` のあと） | `~/.gemini/config/skills`（`--target antigravity`） | ✓（`install.sh` のテスト） | 未検証（H6） |
 
-- Claude Code では、ced-explain は入りません（コマンド `/ced-skills:explain` を使います）。ほかのツールには、スキルの `ced-explain` が入ります（生成元は `plugins/commands/explain.md`。`adapters/ced-explain/SKILL.md` は生成物で、手で直しません）。
+- `ced-explain` は、どのツールにも同じ SKILL.md が入ります（v0.1.0 でコマンドをやめ、スキルにしました。生成物はありません）。
 - Codex は、既定でネットワークが無効です。URL や YouTube を取る場合は、設定が要る見込みです。
 
 ## 対応と制限
 
-- 対応ツールは下の表のとおりです。Claude.ai 用の ZIP は対象外です。
+- 対応ツールは下の表のとおりです。Claude.ai・Claude Desktop 用には、スキルごとの ZIP（`install.sh --zip`）を作れます（実機は未検証）。
 - 「配置を検査済み」は、一時の場所に入れて、配置先と中身をテストで確かめた状態です。「実機で確認済み」は、そのツールの画面で実際に認識されたことを確かめた状態です。確かめていないものは「未検証」と書いています。
 - スクリプトは `uv run` で動きます（標準の `python3` が 3.10 より古いときも動くように）。
 - スライドの撮影（Playwright）と lint（`mdss-convert`）は、Node.js が入っていることを前提にします（`mdss-convert` は `npx` で取得）。

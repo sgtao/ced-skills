@@ -1,17 +1,25 @@
 # 総合インストラクションの例（貼り付け用）
 
-`/ced-skills:explain` を使うときの、そのまま貼れる指示の例です。URL・ファイル・フォルダ・ZIP のどれかを入れて使ってください。
+入口のスキル `ced-explain` に頼むときの、そのまま貼れる指示の例です。URL・ファイル・フォルダ・ZIP のどれかを入れて使ってください。このファイルは例文集です。仕組みや入力の種類は [plugins/ced-explain/references/usage.md](../plugins/ced-explain/references/usage.md) にあります。
 
-## 1. コマンドで実行する（`--name`・`--slides`・`--audience` の 3 つを渡すと、質問は出ない）
-
-```
-/ced-skills:explain <URL または ファイルのパス> --name <フォルダ名> --slides 8 --audience 実務で使う人
-```
-
-## 2. 対話で実行する（足りない答えだけ、1 回にまとめて聞かれる）
+## 0. 何ができるかを聞く
 
 ```
-/ced-skills:explain <URL または ファイルのパス>
+ced-skills で何ができますか？
+```
+
+何も作らずに、同梱の文書（`plugins/ced-explain/references/`）をもとに案内されます。「使い方を教えて」「どう頼めばいい？」でも同じです。
+
+## 1. 全部まとめて頼む（`--name`・`--slides`・`--audience` の 3 つを渡すと、質問は出ない）
+
+```
+/ced-skills:ced-explain <URL または ファイルのパス> --name <フォルダ名> --slides 8 --audience 実務で使う人
+```
+
+## 2. 対話で頼む（足りない答えだけ、1 回にまとめて聞かれる）
+
+```
+<URL または ファイルのパス> を解説して
 ```
 
 聞かれる項目（足りないものだけ。最大 4 問）:
@@ -23,31 +31,31 @@
 ## 3. フォルダや ZIP をまとめて頼む
 
 ```
-/ced-skills:explain ./materials.zip --name materials --slides 8 --audience 実務で使う人
-/ced-skills:explain --source-dir ./01_source --max-files 10
+./materials.zip を解説して。フォルダ名は materials、スライドは 8 枚、読み手は実務で使う人
+--source-dir ./01_source --max-files 10 で解説して
 ```
 
-入力が 2 件以上のときは、`YYMMDD_<名前>/` に `00_index.md`（一覧）と、入力ごとのフォルダができます。引数なしで実行すると、解説済みの項目は飛ばされます。
+入力が 2 件以上のときは、`YYMMDD_<名前>/` に `00_index.md`（一覧）と、入力ごとのフォルダができます。入力を指定しないと、今いるフォルダの `01_source/`・`01_sources/` を使い、解説済みの項目は飛ばされます。
 
-## 4. 自然文で頼む（スキルを直接使う場合）
+## 4. 一部だけ頼む（`ced-explain` が子スキルに振り分ける）
 
 ```
-次の資料から、解説メモと解説スライド（MD と HTML）を作ってください。
-資料: <URL または ファイルのパス>
-出力先: 今いるフォルダの直下（フォルダ名は `materials-guide` など）
-スライドは 8 枚、読み手は実務で使う人です。
+<URL> を Markdown にして                      → ced-url-to-md
+<PDF のパス> を図も含めて md にして             → ced-pdf-to-md-ja
+<MD のパス> の解説メモだけ作って                → ced-craft-explanation-docs
+<MD のパス> をスライドにして（8 枚）            → ced-websearch-slide-ja
 ```
 
-## 5. Claude Code 以外のツール（ced-explain）
-
-`install.sh` で、`--target agents`・`copilot`・`antigravity` のいずれかに入れると、`ced-explain` が使えます。呼び方は、ツールごとに違います。
+## 5. 呼び方（ツールごと）
 
 | ツール | 呼び方 |
 |---|---|
-| Codex | `$ced-explain <URL または ファイルのパス>` |
-| Copilot CLI | `/skills reload` のあと、`/ced-explain <URL または ファイルのパス>` |
-| Antigravity | `/skills reload` のあと、`/ced-explain <URL または ファイルのパス>` |
-| Gemini CLI | 新しいセッション（または `/skills reload` のあと）で、「次の資料から解説メモとスライドを作って：<URL または ファイルのパス>」のように頼む |
+| Claude Code | 話しかける。または `/ced-skills:ced-explain <入力>` |
+| Codex | `$ced-explain <入力>` |
+| Copilot CLI | `/skills reload` のあと、`/ced-explain <入力>` |
+| Antigravity | `/skills reload` のあと、`/ced-explain <入力>` |
+| Gemini CLI | 新しいセッション（または `/skills reload` のあと）で、「次の資料から解説メモとスライドを作って：<入力>」のように頼む |
+| Claude.ai・Claude Desktop | 5 つのスキルの ZIP（`install.sh --zip`）をアップロードして話しかける（未検証） |
 
 質問の仕方は、ツールの選択式の質問の手段に合わせます。手段が無いときは、番号付きの選択肢が本文に出るので、番号か答えを返してください。
 
@@ -56,4 +64,4 @@
 - YouTube の字幕が取れないときは、その理由が報告されます。別の動画に差し替える場合は、新しい URL で再実行してください。
 - 最初の質問のあとは、解説メモとスライドを作る途中で質問は出ません。解説メモには「質問なしで」、スライドには確定した値（目的はおまかせ、情報ソースは解説メモだけ、ビジュアルはグラフ作成＋画像なし、枚数と読み手は指定の値）が渡されます。読み手は内容の向きとして使われ、解説の話題にはなりません。
 - スライドの HTML を作る前に、スライド MD の lint（error と warn）が 0 になるまで直されます。
-- 出力先に前回の解説メモのフォルダが残っていると、続きから／別の名前で／やめる、のどれにするかを聞かれます（解説メモは上書きされません）。スライドの `.md`・`.html` は上書きされることがあるので、残したいものは別のフォルダに移してください。
+- 出力先に前回の解説メモのフォルダが残っていると、続きから処理します。別の入力が同じ名前で入っているときは、上書きせずに止まります。スライドの `.md`・`.html` は上書きされることがあるので、残したいものは別のフォルダに移してください。

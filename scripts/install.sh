@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# install.sh — ced-skills の 4 スキルを、プラグインを使わずに各ツールのスキルのフォルダへ入れる・外す
+# install.sh — ced-skills の 5 スキルを、プラグインを使わずに各ツールのスキルのフォルダへ入れる・外す。
+#              または、スキルごとの ZIP を作る（--zip）
 #
 # 対象のツール（--target）と、配置先（PLAN 6 節の表）:
 #   claude       ~/.claude/skills          / <dir>/.claude/skills
@@ -9,7 +10,7 @@
 #   antigravity  ~/.gemini/config/skills   / <dir>/.agents/skills
 #   all          claude・agents・antigravity の各配置先（同じ場所には 1 回だけ入れる）
 #
-# 入れるのは ced- の 4 スキルだけ。同じ名前のフォルダは入れ直し、ほかのスキル（元の名前の
+# 入れるのは ced- の 5 スキル（ced-explain と、4 つの子スキル）だけ。同じ名前のフォルダは入れ直し、ほかのスキル（元の名前の
 # url-to-md などを含む）には触らない。
 #
 # Usage:
@@ -17,9 +18,14 @@
 #   bash scripts/install.sh --target all --scope project --project-dir ~/work/app
 #   bash scripts/install.sh --target copilot --scope user
 #   bash scripts/install.sh --dir /path/to/skills                 # 任意の配置先へ（単一の --target と使う。all とは使えない）
-#   bash scripts/install.sh --scope user --uninstall              # 同じ指定の配置先から、ced- の 4 つだけ消す
+#   bash scripts/install.sh --scope user --uninstall              # 同じ指定の配置先から、ced- の 5 つだけ消す
 #   bash scripts/install.sh --scope user --dry-run                # 何も書かず、行う操作だけ表示する
+#   bash scripts/install.sh --zip                                 # スキルごとの ZIP（ced-explain.zip など 5 つ）を dist/ に作る
+#   bash scripts/install.sh --zip --out /path/to/dir [--dry-run]  # 作る場所を指定する。--zip は配置（--target・--scope など）と併用できない
 #   bash scripts/install.sh --list-targets
+#
+# ZIP は、Claude.ai・Claude Desktop の「スキルをアップロード」用（ZIP の直下はスキルのフォルダ 1 つ）。
+# 5 つとも入れる（ced-explain は子スキルを呼ぶ）。__pycache__・.pyc・.DS_Store は入れない。
 #
 # 確認は、対象の一覧を出してから 1 回だけ聞く。-y / --yes で聞かずに実行する。
 # 環境変数 CLAUDE_SKILLS_DIR を設定すると、claude の --scope user の配置先を上書きする。
@@ -28,13 +34,16 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="${REPO}/plugins"
-SKILLS="ced-url-to-md ced-pdf-to-md-ja ced-craft-explanation-docs ced-websearch-slide-ja"
+SKILLS="ced-explain ced-url-to-md ced-pdf-to-md-ja ced-craft-explanation-docs ced-websearch-slide-ja"
 
 TARGET="claude"
 SCOPE="user"
 PROJECT_DIR=""
 DEST_OVERRIDE=""
-MODE="install"   # install | uninstall
+MODE="install"   # install | uninstall | zip
+UNINSTALL=0
+ZIP_OUT=""
+INSTALL_OPTS=""  # --zip と併用できない指定（--target など）を使ったか
 DRY_RUN=0
 ASSUME_YES=0
 
@@ -117,11 +126,13 @@ EOT
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    -t|--target)     need_value "$1" "${2:-}"; TARGET="$2"; shift 2 ;;
-    --scope)         need_value "$1" "${2:-}"; SCOPE="$2"; shift 2 ;;
-    --project-dir)   need_value "$1" "${2:-}"; PROJECT_DIR="$2"; shift 2 ;;
-    --dir)           need_value "$1" "${2:-}"; DEST_OVERRIDE="$2"; shift 2 ;;
-    --uninstall)     MODE="uninstall"; shift ;;
+    -t|--target)     need_value "$1" "${2:-}"; TARGET="$2"; INSTALL_OPTS="${INSTALL_OPTS} $1"; shift 2 ;;
+    --scope)         need_value "$1" "${2:-}"; SCOPE="$2"; INSTALL_OPTS="${INSTALL_OPTS} $1"; shift 2 ;;
+    --project-dir)   need_value "$1" "${2:-}"; PROJECT_DIR="$2"; INSTALL_OPTS="${INSTALL_OPTS} $1"; shift 2 ;;
+    --dir)           need_value "$1" "${2:-}"; DEST_OVERRIDE="$2"; INSTALL_OPTS="${INSTALL_OPTS} $1"; shift 2 ;;
+    --uninstall)     UNINSTALL=1; INSTALL_OPTS="${INSTALL_OPTS} $1"; shift ;;
+    --zip)           MODE="zip"; shift ;;
+    --out)           need_value "$1" "${2:-}"; ZIP_OUT="$2"; shift 2 ;;
     --dry-run)       DRY_RUN=1; shift ;;
     --list-targets)  list_targets; exit 0 ;;
     -y|--yes)        ASSUME_YES=1; shift ;;
@@ -129,6 +140,37 @@ while [ $# -gt 0 ]; do
     *) die "不明なオプション: $1（--help を見る）" ;;
   esac
 done
+
+
+# ---- --zip：スキルごとの ZIP を作る（配置はしない） ------------------------------------
+if [ -n "$ZIP_OUT" ] && [ "$MODE" != "zip" ]; then
+  die "--out は --zip と一緒に使う"
+fi
+if [ "$MODE" = "zip" ]; then
+  [ -z "$INSTALL_OPTS" ] || die "--zip は配置のオプション（${INSTALL_OPTS# }）と併用できない"
+  OUT="${ZIP_OUT:-${REPO}/dist}"
+  for s in $SKILLS; do
+    [ -f "${SRC}/${s}/SKILL.md" ] || die "複製元が見つからない: ${SRC}/${s}（plugins/ の中身が足りない）"
+  done
+  command -v zip >/dev/null 2>&1 || die "zip コマンドが見つからない"
+  echo "モード: zip$( [ "$DRY_RUN" -eq 1 ] && echo '（dry-run）')"
+  echo "出力先: ${OUT}"
+  [ "$DRY_RUN" -eq 1 ] || mkdir -p "$OUT"
+  OUT_ABS="$( [ -d "$OUT" ] && cd "$OUT" && pwd || echo "$OUT" )"
+  for s in $SKILLS; do
+    if [ "$DRY_RUN" -eq 1 ]; then
+      echo "[DRY-RUN] ${OUT}/${s}.zip（${SRC}/${s}）"
+    else
+      rm -f "${OUT_ABS}/${s}.zip"
+      (cd "$SRC" && zip -q -r -X "${OUT_ABS}/${s}.zip" "$s" -x '*/__pycache__/*' '*.pyc' '*/.DS_Store' '.DS_Store') \
+        || die "ZIP を作れなかった: ${s}"
+      echo "[OK] ZIP を作りました: ${OUT_ABS}/${s}.zip"
+    fi
+  done
+  [ "$DRY_RUN" -eq 1 ] && echo "dry-run のため、何も変えていません。"
+  exit 0
+fi
+[ "$UNINSTALL" -eq 1 ] && MODE="uninstall"
 
 # 別名を正規の名前にそろえる
 case "$TARGET" in
@@ -169,14 +211,13 @@ $1
   return 1
 }
 
-# ツールごとのスキル。ced-explain は Claude Code 以外に入れる（claude は、プラグインで入るので入れない）
+# どのツールにも、同じ 5 スキルを入れる（ced-explain は plugins/ の通常のスキル）
 skills_for() {
-  if [ "$1" = "claude" ]; then echo "$SKILLS"; else echo "$SKILLS ced-explain"; fi
+  echo "$SKILLS"
 }
 
-# スキルの複製元。ced-explain は adapters/ の生成物、ほかは plugins/ の複製
 source_of() {
-  if [ "$1" = "ced-explain" ]; then echo "${REPO}/adapters/ced-explain"; else echo "${SRC}/$1"; fi
+  echo "${SRC}/$1"
 }
 
 has_ced() {
@@ -241,10 +282,6 @@ if [ "$MODE" = "install" ]; then
   for s in $SKILLS; do
     [ -f "${SRC}/${s}/SKILL.md" ] || die "複製元が見つからない: ${SRC}/${s}（plugins/ の中身が足りない）"
   done
-  # ced-explain は claude 以外にだけ入るので、そのツールがある配置先のときだけ確かめる
-  if printf '%s' "$DESTS" | cut -f1 | grep -qv '^claude$' && [ ! -f "${REPO}/adapters/ced-explain/SKILL.md" ]; then
-    die "ced-explain が無い: adapters/ced-explain（python3 scripts/build_explain_skill.py で作る）"
-  fi
 fi
 
 while IFS="	" read -r TOOL DEST; do
